@@ -28,6 +28,7 @@ spring:
     port: ${RABBITMQ_PORT:5672}
     username: ${RABBITMQ_USERNAME:crp_user}
     password: ${RABBITMQ_PASSWORD:crp_pass}
+    virtual-host: ${RABBITMQ_VIRTUAL_HOST:/}
     # Ask the broker to confirm every published message, and to return unroutable ones (see RabbitConfig).
     publisher-confirm-type: correlated
     publisher-returns: true
