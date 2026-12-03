@@ -1,0 +1,76 @@
+# Request Service: stateless, safe to run several replicas.
+# Replicas are configurable: edit `replicas`, or run
+#   kubectl scale deployment/request-service --replicas=3 -n crp
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: request-service
+  namespace: crp
+  labels:
+    app: request-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: request-service
+  template:
+    metadata:
+      labels:
+        app: request-service
+    spec:
+      containers:
+        - name: request-service
+          # Build locally first (see README) and load into your cluster, e.g. `minikube image load` / `kind load docker-image`.
+          image: crp/request-service:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8082
+          envFrom:
+            - configMapRef:
+                name: request-config
+            - secretRef:
+                name: request-secret
+          resources:
+            requests:
+              cpu: 100m
+              memory: 384Mi
+            limits:
+              memory: 768Mi
+          # Startup can take a while (JVM + JPA schema update); the startup probe gives it time
+          # before liveness/readiness start judging.
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8082
+            periodSeconds: 5
+            failureThreshold: 36
+          # Liveness: is the process healthy? If not, Kubernetes restarts the container.
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8082
+            periodSeconds: 10
+            failureThreshold: 3
+          # Readiness: should this pod receive traffic right now? If not, it is removed from the Service.
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8082
+            periodSeconds: 5
+            failureThreshold: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: request-service
+  namespace: crp
+  labels:
+    app: request-service
+spec:
+  type: ClusterIP
+  selector:
+    app: request-service
+  ports:
+    - name: http
+      port: 8082
+      targetPort: 8082

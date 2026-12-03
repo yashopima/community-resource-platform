@@ -1,0 +1,46 @@
+# Request Service configuration. Every value can be overridden with an environment variable.
+server:
+  port: ${SERVER_PORT:8082}
+
+spring:
+  application:
+    name: request-service
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3307/requests_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    username: ${DB_USERNAME:requests_user}
+    password: ${DB_PASSWORD:requests_pass}
+  jpa:
+    hibernate:
+      ddl-auto: ${JPA_DDL_AUTO:update}   # use Flyway/Liquibase + "validate" in production
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+# How Request Service reaches Inventory Service.
+# In Docker Compose / Kubernetes this is the SERVICE NAME, not localhost (see INVENTORY_SERVICE_URL).
+inventory:
+  service:
+    base-url: ${INVENTORY_SERVICE_URL:http://localhost:8081}
+    connect-timeout-ms: ${INVENTORY_CONNECT_TIMEOUT_MS:2000}
+    read-timeout-ms: ${INVENTORY_READ_TIMEOUT_MS:5000}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  level:
+    com.crp: INFO

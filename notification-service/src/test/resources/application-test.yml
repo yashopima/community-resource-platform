@@ -1,0 +1,13 @@
+# Integration tests: in-memory H2 (MySQL mode); the RabbitMQ listener is not started, so no broker is needed.
+spring:
+  datasource:
+    url: jdbc:h2:mem:notifications-${random.uuid};MODE=MySQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+  rabbitmq:
+    listener:
+      simple:
+        auto-startup: false

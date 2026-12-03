@@ -1,0 +1,120 @@
+# Community Resource Redistribution Platform - full stack.
+#   docker compose up --build        (start everything)
+#   docker compose down -v           (stop and delete all data)
+#
+# Inside this Compose network containers reach each other by SERVICE NAME (mysql, rabbitmq, inventory-service ...),
+# not by localhost. Host ports are published only so YOU can reach them from your machine.
+name: community-resource-platform
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: crp-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_pass}
+      INVENTORY_DB_PASSWORD: ${INVENTORY_DB_PASSWORD:-inventory_pass}
+      REQUESTS_DB_PASSWORD: ${REQUESTS_DB_PASSWORD:-requests_pass}
+      NOTIFICATIONS_DB_PASSWORD: ${NOTIFICATIONS_DB_PASSWORD:-notifications_pass}
+    ports:
+      - "3307:3306"        # host 3307 -> container 3306 (avoids clashing with a MySQL already on your machine)
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./docker/mysql/01-init-databases.sh:/docker-entrypoint-initdb.d/01-init-databases.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: crp-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:-crp_user}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-crp_pass}
+    ports:
+      - "5672:5672"        # AMQP
+      - "15672:15672"      # management UI: http://localhost:15672
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
+  inventory-service:
+    build: ./inventory-service
+    container_name: crp-inventory-service
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      DB_URL: "jdbc:mysql://mysql:3306/inventory_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+      DB_USERNAME: inventory_user
+      DB_PASSWORD: ${INVENTORY_DB_PASSWORD:-inventory_pass}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-crp_user}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-crp_pass}
+    ports:
+      - "8081:8081"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health/readiness | grep -q UP"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  request-service:
+    build: ./request-service
+    container_name: crp-request-service
+    depends_on:
+      mysql:
+        condition: service_healthy
+      inventory-service:
+        condition: service_healthy
+    environment:
+      DB_URL: "jdbc:mysql://mysql:3306/requests_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+      DB_USERNAME: requests_user
+      DB_PASSWORD: ${REQUESTS_DB_PASSWORD:-requests_pass}
+      INVENTORY_SERVICE_URL: http://inventory-service:8081   # the Compose service name, not localhost
+    ports:
+      - "8082:8082"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8082/actuator/health/readiness | grep -q UP"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  notification-service:
+    build: ./notification-service
+    container_name: crp-notification-service
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      DB_URL: "jdbc:mysql://mysql:3306/notifications_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+      DB_USERNAME: notifications_user
+      DB_PASSWORD: ${NOTIFICATIONS_DB_PASSWORD:-notifications_pass}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-crp_user}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-crp_pass}
+      NOTIFICATION_FAILURE_RATE: ${NOTIFICATION_FAILURE_RATE:-0.0}
+    ports:
+      - "8083:8083"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8083/actuator/health/readiness | grep -q UP"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+volumes:
+  mysql_data:

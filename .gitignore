@@ -1,0 +1,34 @@
+# Java / Maven
+target/
+*.class
+*.jar
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+build/
+coverage/
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+k8s/secrets.yaml
+
+# Logs
+*.log
+
+# macOS
+.DS_Store
+
+# Never commit environment examples containing development credentials
+.env.example

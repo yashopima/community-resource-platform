@@ -1,0 +1,59 @@
+# Notification Service configuration. Every value can be overridden with an environment variable.
+server:
+  port: ${SERVER_PORT:8083}
+
+spring:
+  application:
+    name: notification-service
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3307/notifications_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    username: ${DB_USERNAME:notifications_user}
+    password: ${DB_PASSWORD:notifications_pass}
+  jpa:
+    hibernate:
+      ddl-auto: ${JPA_DDL_AUTO:update}   # use Flyway/Liquibase + "validate" in production
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:crp_user}
+    password: ${RABBITMQ_PASSWORD:crp_pass}
+    listener:
+      simple:
+        acknowledge-mode: auto          # ACK after the listener method returns; reject if it throws
+        default-requeue-rejected: false # failed messages go to the dead-letter queue, not back to the queue head
+        prefetch: 10
+        retry:
+          enabled: true                 # retry in-process before giving up
+          max-attempts: 3
+          initial-interval: 1s
+          multiplier: 2.0
+          max-interval: 10s
+
+notification:
+  simulation:
+    # 0.0 = deliveries always succeed. Set e.g. 0.5 to see FAILED notifications and practise POST /{id}/retry.
+    failure-rate: ${NOTIFICATION_FAILURE_RATE:0.0}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  level:
+    com.crp: INFO

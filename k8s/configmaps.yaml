@@ -1,0 +1,31 @@
+# Non-secret, per-service configuration. Names such as "mysql", "rabbitmq" and "inventory-service" are
+# Kubernetes Service names (DNS inside the cluster) - they match the Services defined in this folder.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: inventory-config
+  namespace: crp
+data:
+  DB_URL: "jdbc:mysql://mysql:3306/inventory_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+  RABBITMQ_HOST: "rabbitmq"
+  RABBITMQ_PORT: "5672"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: request-config
+  namespace: crp
+data:
+  DB_URL: "jdbc:mysql://mysql:3306/requests_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+  INVENTORY_SERVICE_URL: "http://inventory-service:8081"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: notification-config
+  namespace: crp
+data:
+  DB_URL: "jdbc:mysql://mysql:3306/notifications_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+  RABBITMQ_HOST: "rabbitmq"
+  RABBITMQ_PORT: "5672"
+  NOTIFICATION_FAILURE_RATE: "0.0"
