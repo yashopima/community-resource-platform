@@ -7,7 +7,7 @@ export type Notification = { id:number; eventId:string; eventType:string; reserv
 export class ApiError extends Error {
   constructor(public status:number, message:string) { super(message); this.name = 'ApiError' }
 }
-const baseUrl = (process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8080').replace(/\/$/, '')
+const baseUrl = (process.env.NEXT_PUBLIC_API_BASE_URL || 'https://gateway-service-gmu4.onrender.com').replace(/\/$/, '')
 const messages: Record<number,string> = { 400:'The backend rejected the submitted fields. Review the details and try again.', 401:'These credentials were not accepted by the API Gateway.', 404:'The requested record or endpoint could not be found.', 409:'This action conflicts with the current resource state or available stock.', 503:'A backend service is temporarily unavailable.' }
 export async function api<T>(path:string, credentials:{username:string;password:string}, options:RequestInit = {}):Promise<T> {
   let response:Response
