@@ -22,6 +22,9 @@ spring:
     port: ${RABBITMQ_PORT:5672}
     username: ${RABBITMQ_USERNAME:crp_user}
     password: ${RABBITMQ_PASSWORD:crp_pass}
+    virtual-host: ${RABBITMQ_VIRTUAL_HOST:/}
+    ssl:
+      enabled: ${SPRING_RABBITMQ_SSL_ENABLED:false}
     listener:
       simple:
         acknowledge-mode: auto          # ACK after the listener method returns; reject if it throws
